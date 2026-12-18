@@ -1,17 +1,22 @@
 package org.oxycblt.auxio.popup
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.media3.common.C
 import androidx.media3.common.MediaMetadata
@@ -28,9 +33,9 @@ import org.oxycblt.auxio.util.isNight
 /**
  * Translucent popup shown when an audio file is opened from another app.
  *
- * STEP 3: plays the opened file with its own player and shows title/artist/album read from the
- * file's tags (falls back to the filename), plus embedded cover art when present. The keep-playing toggle does not keep audio
- * alive yet (needs the service, a later step).
+ * STEP 4: plays the opened file with the shared player in [PopupPlayerHolder], shows title/artist/
+ * album from the file's tags (falls back to the filename). With the headphones toggle on, a
+ * foreground [PopupService] keeps the audio alive after this popup closes.
  */
 @AndroidEntryPoint
 class PopupActivity : AppCompatActivity() {
@@ -41,6 +46,9 @@ class PopupActivity : AppCompatActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private var seeking = false
     private var fileName: String = ""
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     private val ticker =
         object : Runnable {
@@ -90,9 +98,14 @@ class PopupActivity : AppCompatActivity() {
         // Toggle always starts OFF on a fresh open. Only survives rotation.
         binding.popupKeepPlaying.isChecked =
             savedInstanceState?.getBoolean(KEY_KEEP_PLAYING, false) ?: false
-        binding.popupKeepPlaying.addOnCheckedChangeListener { _, checked ->
-            val msg =
-                if (checked) "Will keep playing in background" else "Will stop when closed"
+        // A fresh open always starts with the toggle off, which also ends any earlier
+        // background playback (the new file replaces it).
+        if (savedInstanceState == null) applyKeepPlaying(false)
+        // Only real taps run this (not programmatic changes). A tap toggles isChecked first.
+        binding.popupKeepPlaying.setOnClickListener {
+            val keep = binding.popupKeepPlaying.isChecked
+            applyKeepPlaying(keep)
+            val msg = if (keep) "Will keep playing in background" else "Will stop when closed"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
@@ -127,6 +140,7 @@ class PopupActivity : AppCompatActivity() {
         setIntent(intent)
         // A new file replaces the current one; toggle resets to off.
         binding.popupKeepPlaying.isChecked = false
+        applyKeepPlaying(false)
         handleIntent(intent)
     }
 
@@ -148,9 +162,26 @@ class PopupActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        // Detach before super.onDestroy(), which may clear the ViewModel and release the player.
         handler.removeCallbacks(ticker)
-        viewModel.player.removeListener(playerListener)
+        viewModel.removeListener(playerListener)
+        super.onDestroy()
+    }
+
+    /** Toggle on: keep audio alive via the foreground service. Toggle off: stop that service. */
+    private fun applyKeepPlaying(keep: Boolean) {
+        viewModel.setKeepAlive(keep)
+        if (keep) {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+                    PackageManager.PERMISSION_GRANTED) {
+                // Without it the audio still plays, but the notification stays hidden.
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            PopupService.start(this)
+        } else {
+            PopupService.stop(this)
+        }
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -158,7 +189,7 @@ class PopupActivity : AppCompatActivity() {
         fileName = displayName(uri) ?: getString(R.string.popup_unknown_file)
         updateMetadata()
         if (uri != null) {
-            viewModel.open(uri)
+            viewModel.open(uri, fileName)
         }
     }
 
