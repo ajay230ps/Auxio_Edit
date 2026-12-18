@@ -84,6 +84,11 @@
     </intent-filter>
 </activity>
 
+        <service
+    android:name=".popup.PopupService"
+    android:exported="false"
+    android:foregroundServiceType="mediaPlayback" />
+
 
         <!--
         Service handling music playback, system components, and state saving.
