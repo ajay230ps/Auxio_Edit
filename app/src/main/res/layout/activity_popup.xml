@@ -25,42 +25,60 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="@dimen/spacing_medium">
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/spacing_medium"
+            android:paddingTop="@dimen/spacing_medium"
+            android:paddingBottom="@dimen/spacing_small">
 
-            <TextView
-                android:id="@+id/popup_filename"
-                style="@style/Widget.Auxio.TextView.Primary.Compact"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="@dimen/spacing_small"
-                tools:text="song_name.m4a" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-            <org.oxycblt.auxio.ui.RippleFixMaterialButton
-                android:id="@+id/popup_play_pause"
-                style="@style/Widget.Auxio.Button.Playback.PlayPause"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:checkable="true"
-                android:contentDescription="@string/desc_play_pause"
-                app:icon="@drawable/sel_playing_state_24"
-                app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small" />
+                <TextView
+                    android:id="@+id/popup_filename"
+                    style="@style/Widget.Auxio.TextView.Primary.Compact"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/spacing_small"
+                    android:layout_weight="1"
+                    tools:text="song_name.m4a" />
 
-            <org.oxycblt.auxio.ui.RippleFixMaterialButton
-                android:id="@+id/popup_keep_playing"
-                style="@style/Widget.Material3Expressive.Button.IconButton.Outlined"
-                android:layout_width="wrap_content"
+                <org.oxycblt.auxio.ui.RippleFixMaterialButton
+                    android:id="@+id/popup_play_pause"
+                    style="@style/Widget.Auxio.Button.Playback.PlayPause"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checkable="true"
+                    android:contentDescription="@string/desc_play_pause"
+                    app:icon="@drawable/sel_playing_state_24"
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small" />
+
+                <org.oxycblt.auxio.ui.RippleFixMaterialButton
+                    android:id="@+id/popup_keep_playing"
+                    style="@style/Widget.Material3Expressive.Button.IconButton.Outlined"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/spacing_tiny"
+                    android:checkable="true"
+                    android:contentDescription="@string/popup_keep_playing"
+                    app:backgroundTint="?attr/colorSurfaceContainerLow"
+                    app:icon="@drawable/ic_headphones_24"
+                    app:iconTint="@color/sel_checkable_icon"
+                    app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small"
+                    app:strokeColor="@color/sel_checkable_outline" />
+
+            </LinearLayout>
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/popup_seek"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/spacing_tiny"
-                android:checkable="true"
-                android:contentDescription="@string/popup_keep_playing"
-                app:backgroundTint="?attr/colorSurfaceContainerLow"
-                app:icon="@drawable/ic_headphones_24"
-                app:iconTint="@color/sel_checkable_icon"
-                app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small"
-                app:strokeColor="@color/sel_checkable_outline" />
+                android:value="0"
+                android:valueFrom="0"
+                android:valueTo="1"
+                app:labelBehavior="gone" />
 
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
