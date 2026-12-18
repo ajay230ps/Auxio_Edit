@@ -15,4 +15,10 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:backgroundDimEnabled">false</item>
     </style>
+
+    <!-- Rounded corners for the popup's cover art. -->
+    <style name="ShapeAppearanceOverlay.Auxio.PopupCover" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">12dp</item>
+    </style>
 </resources>
