@@ -53,6 +53,7 @@
                     android:checkable="true"
                     android:contentDescription="@string/desc_play_pause"
                     app:icon="@drawable/sel_playing_state_24"
+                    app:toggleCheckedStateOnClick="false"
                     app:materialSizeOverlay="@style/SizeOverlay.Material3Expressive.Button.IconButton.Small" />
 
                 <org.oxycblt.auxio.ui.RippleFixMaterialButton
