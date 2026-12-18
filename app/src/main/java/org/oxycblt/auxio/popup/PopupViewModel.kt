@@ -16,6 +16,15 @@ class PopupViewModel @Inject constructor(private val holder: PopupPlayerHolder) 
     val player: Player
         get() = holder.player
 
+    val hasPlayer: Boolean
+        get() = holder.hasPlayer
+
+    val isKeepAlive: Boolean
+        get() = holder.keepAlive
+
+    val fileName: String
+        get() = holder.fileName
+
     fun open(uri: Uri, name: String) = holder.open(uri, name)
 
     fun togglePlaying() = holder.togglePlaying()

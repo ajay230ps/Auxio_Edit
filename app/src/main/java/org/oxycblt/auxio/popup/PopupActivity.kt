@@ -92,15 +92,27 @@ class PopupActivity : AppCompatActivity() {
         binding = ActivityPopupBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        // Opened from the notification (no file) but nothing is playing any more: just close.
+        val openedWithFile = intent?.data != null
+        if (!openedWithFile && !viewModel.hasPlayer) {
+            finish()
+            return
+        }
+
         // Tap on the dimmed area outside the card closes the popup.
         binding.popupRoot.setOnClickListener { finish() }
 
-        // Toggle always starts OFF on a fresh open. Only survives rotation.
+        // Opening a file always starts with the toggle OFF (and ends any earlier background
+        // playback, since the new file replaces it). Rotation restores the saved state, and
+        // reopening from the notification reflects the running background playback.
         binding.popupKeepPlaying.isChecked =
-            savedInstanceState?.getBoolean(KEY_KEEP_PLAYING, false) ?: false
-        // A fresh open always starts with the toggle off, which also ends any earlier
-        // background playback (the new file replaces it).
-        if (savedInstanceState == null) applyKeepPlaying(false)
+            when {
+                savedInstanceState != null ->
+                    savedInstanceState.getBoolean(KEY_KEEP_PLAYING, false)
+                openedWithFile -> false
+                else -> viewModel.isKeepAlive
+            }
+        if (savedInstanceState == null && openedWithFile) applyKeepPlaying(false)
         // Only real taps run this (not programmatic changes). A tap toggles isChecked first.
         binding.popupKeepPlaying.setOnClickListener {
             val keep = binding.popupKeepPlaying.isChecked
@@ -138,9 +150,11 @@ class PopupActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // A new file replaces the current one; toggle resets to off.
-        binding.popupKeepPlaying.isChecked = false
-        applyKeepPlaying(false)
+        if (intent.data != null) {
+            // A new file replaces the current one; toggle resets to off.
+            binding.popupKeepPlaying.isChecked = false
+            applyKeepPlaying(false)
+        }
         handleIntent(intent)
     }
 
@@ -186,7 +200,12 @@ class PopupActivity : AppCompatActivity() {
 
     private fun handleIntent(intent: Intent?) {
         val uri = intent?.data
-        fileName = displayName(uri) ?: getString(R.string.popup_unknown_file)
+        fileName =
+            if (uri != null) {
+                displayName(uri) ?: getString(R.string.popup_unknown_file)
+            } else {
+                viewModel.fileName.ifEmpty { getString(R.string.popup_unknown_file) }
+            }
         updateMetadata()
         if (uri != null) {
             viewModel.open(uri, fileName)
