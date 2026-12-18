@@ -1,6 +1,8 @@
 package org.oxycblt.auxio.popup
 
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -10,7 +12,9 @@ import android.widget.Toast
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.view.isVisible
 import androidx.media3.common.C
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import com.google.android.material.slider.Slider
@@ -24,7 +28,8 @@ import org.oxycblt.auxio.util.isNight
 /**
  * Translucent popup shown when an audio file is opened from another app.
  *
- * STEP 2: plays the opened file with its own player. The keep-playing toggle does not keep audio
+ * STEP 3: plays the opened file with its own player and shows title/artist/album read from the
+ * file's tags (falls back to the filename), plus embedded cover art when present. The keep-playing toggle does not keep audio
  * alive yet (needs the service, a later step).
  */
 @AndroidEntryPoint
@@ -35,6 +40,7 @@ class PopupActivity : AppCompatActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
     private var seeking = false
+    private var fileName: String = ""
 
     private val ticker =
         object : Runnable {
@@ -51,6 +57,10 @@ class PopupActivity : AppCompatActivity() {
                 // Playback finished: close the popup (toggle on or off).
                 if (playbackState == Player.STATE_ENDED) finish()
                 updatePlayButton()
+            }
+
+            override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+                updateMetadata()
             }
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -103,6 +113,7 @@ class PopupActivity : AppCompatActivity() {
         )
 
         binding.popupFilename.isSelected = true
+        binding.popupSubtitle.isSelected = true
         viewModel.player.addListener(playerListener)
         handler.post(ticker)
 
@@ -144,11 +155,50 @@ class PopupActivity : AppCompatActivity() {
 
     private fun handleIntent(intent: Intent?) {
         val uri = intent?.data
-        binding.popupFilename.text = displayName(uri) ?: getString(R.string.popup_unknown_file)
+        fileName = displayName(uri) ?: getString(R.string.popup_unknown_file)
+        updateMetadata()
         if (uri != null) {
             viewModel.open(uri)
         }
     }
+
+    private fun updateMetadata() {
+        val metadata = viewModel.player.mediaMetadata
+        val title = metadata.title?.toString()?.takeIf { it.isNotBlank() }
+        val subtitle =
+            listOfNotNull(metadata.artist, metadata.albumTitle)
+                .map { it.toString() }
+                .filter { it.isNotBlank() }
+                .joinToString(" · ")
+        binding.popupFilename.text = title ?: fileName
+        binding.popupSubtitle.text = subtitle
+        binding.popupSubtitle.isVisible = subtitle.isNotEmpty()
+
+        // Embedded cover art, if the file has any.
+        val art = metadata.artworkData
+        val cover = art?.let { decodeCover(it) }
+        binding.popupCover.setImageBitmap(cover)
+        binding.popupCover.isVisible = cover != null
+    }
+
+    /** Decode embedded art downsampled to roughly 256px so huge covers don't cost much memory. */
+    private fun decodeCover(data: ByteArray): Bitmap? =
+        runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= 256 &&
+                    bounds.outHeight / (sample * 2) >= 256) {
+                    sample *= 2
+                }
+                BitmapFactory.decodeByteArray(
+                    data,
+                    0,
+                    data.size,
+                    BitmapFactory.Options().apply { inSampleSize = sample },
+                )
+            }
+            .getOrNull()
 
     private fun updatePlayButton() {
         val player = viewModel.player
