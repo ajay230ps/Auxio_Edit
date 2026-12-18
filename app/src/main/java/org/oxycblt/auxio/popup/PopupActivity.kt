@@ -1,11 +1,19 @@
 package org.oxycblt.auxio.popup
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.OpenableColumns
 import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import com.google.android.material.slider.Slider
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import org.oxycblt.auxio.R
@@ -16,12 +24,49 @@ import org.oxycblt.auxio.util.isNight
 /**
  * Translucent popup shown when an audio file is opened from another app.
  *
- * STEP 1: UI shell and close behavior only. No playback yet.
+ * STEP 2: plays the opened file with its own player. The keep-playing toggle does not keep audio
+ * alive yet (needs the service, a later step).
  */
 @AndroidEntryPoint
 class PopupActivity : AppCompatActivity() {
     @Inject lateinit var uiSettings: UISettings
+    private val viewModel: PopupViewModel by viewModels()
     private lateinit var binding: ActivityPopupBinding
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var seeking = false
+
+    private val ticker =
+        object : Runnable {
+            override fun run() {
+                updateProgress()
+                handler.postDelayed(this, 250)
+            }
+        }
+
+    private val playerListener =
+        object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) updateDuration()
+                // Playback finished: close the popup (toggle on or off).
+                if (playbackState == Player.STATE_ENDED) finish()
+                updatePlayButton()
+            }
+
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                updatePlayButton()
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                Toast.makeText(
+                        this@PopupActivity,
+                        "Can't play this file: ${error.errorCodeName}",
+                        Toast.LENGTH_LONG,
+                    )
+                    .show()
+                finish()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,16 +86,38 @@ class PopupActivity : AppCompatActivity() {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
+        // The player drives the play/pause button state, not the button's own toggling.
+        binding.popupPlayPause.toggleCheckedStateOnClick = false
+        binding.popupPlayPause.setOnClickListener { viewModel.togglePlaying() }
+
+        binding.popupSeek.addOnSliderTouchListener(
+            object : Slider.OnSliderTouchListener {
+                override fun onStartTrackingTouch(slider: Slider) {
+                    seeking = true
+                }
+
+                override fun onStopTrackingTouch(slider: Slider) {
+                    viewModel.player.seekTo(slider.value.toLong())
+                    seeking = false
+                }
+            }
+        )
+
         binding.popupFilename.isSelected = true
-        showFile(intent?.data)
+        viewModel.player.addListener(playerListener)
+        handler.post(ticker)
+
+        handleIntent(intent)
+        updateDuration()
+        updatePlayButton()
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         // A new file replaces the current one; toggle resets to off.
         binding.popupKeepPlaying.isChecked = false
-        showFile(intent.data)
+        handleIntent(intent)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -60,16 +127,48 @@ class PopupActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        // onStop fires on Home / app switch, NOT when the notification shade or quick
-        // settings are pulled down (those only change window focus).
+        // onStop fires on Home / app switch / screen off, NOT when the notification shade or
+        // quick settings are pulled down (those only change window focus).
         if (!isChangingConfigurations) {
-            // STEP 3+: if the toggle is off, stop playback here before finishing.
+            if (!binding.popupKeepPlaying.isChecked) {
+                viewModel.stop()
+            }
             finish()
         }
     }
 
-    private fun showFile(uri: Uri?) {
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(ticker)
+        viewModel.player.removeListener(playerListener)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val uri = intent?.data
         binding.popupFilename.text = displayName(uri) ?: getString(R.string.popup_unknown_file)
+        if (uri != null) {
+            viewModel.open(uri)
+        }
+    }
+
+    private fun updatePlayButton() {
+        val player = viewModel.player
+        binding.popupPlayPause.isChecked =
+            player.playWhenReady && player.playbackState != Player.STATE_ENDED
+    }
+
+    private fun updateDuration() {
+        val duration = viewModel.player.duration
+        if (duration != C.TIME_UNSET && duration > 0) {
+            binding.popupSeek.valueTo = duration.toFloat()
+        }
+    }
+
+    private fun updateProgress() {
+        if (seeking) return
+        val slider = binding.popupSeek
+        val position = viewModel.player.currentPosition.toFloat()
+        slider.value = position.coerceIn(slider.valueFrom, slider.valueTo)
     }
 
     private fun displayName(uri: Uri?): String? {
