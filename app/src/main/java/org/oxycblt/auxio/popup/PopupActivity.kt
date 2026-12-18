@@ -86,8 +86,7 @@ class PopupActivity : AppCompatActivity() {
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 
-        // The player drives the play/pause button state, not the button's own toggling.
-        binding.popupPlayPause.toggleCheckedStateOnClick = false
+        // The player drives the play/pause button state (see toggleCheckedStateOnClick in XML).
         binding.popupPlayPause.setOnClickListener { viewModel.togglePlaying() }
 
         binding.popupSeek.addOnSliderTouchListener(
