@@ -36,14 +36,40 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/popup_filename"
-                    style="@style/Widget.Auxio.TextView.Primary.Compact"
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/popup_cover"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="@dimen/spacing_small"
+                    android:importantForAccessibility="no"
+                    android:scaleType="centerCrop"
+                    android:visibility="gone"
+                    app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Auxio.PopupCover"
+                    tools:visibility="visible" />
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="@dimen/spacing_small"
                     android:layout_weight="1"
-                    tools:text="song_name.m4a" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/popup_filename"
+                        style="@style/Widget.Auxio.TextView.Primary.Compact"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        tools:text="Song title" />
+
+                    <TextView
+                        android:id="@+id/popup_subtitle"
+                        style="@style/Widget.Auxio.TextView.Secondary.Compact"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone"
+                        tools:text="Artist · Album"
+                        tools:visibility="visible" />
+                </LinearLayout>
 
                 <org.oxycblt.auxio.ui.RippleFixMaterialButton
                     android:id="@+id/popup_play_pause"
