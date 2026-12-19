@@ -1,0 +1,92 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id "com.android.application"
+}
+
+android {
+    ndkVersion ndk_version
+    namespace "com.ajay.auxiopopup"
+
+    defaultConfig {
+        applicationId "com.ajay.auxiopopup"
+        versionName "1.0.0"
+        versionCode 1
+
+        minSdk min_sdk
+        compileSdk target_sdk
+        targetSdk target_sdk
+    }
+
+    compileOptions {
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    buildTypes {
+        debug {
+            versionNameSuffix "-DEBUG"
+        }
+
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+
+            dependenciesInfo {
+                includeInApk = false
+                includeInBundle = false
+            }
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            excludes += ['**/kotlin/**', '**/okhttp3/**']
+        }
+        resources {
+            excludes += ['DebugProbesKt.bin', 'kotlin-tooling-metadata.json', '**/kotlin/**', '**/okhttp3/**', 'META-INF/*.version']
+        }
+    }
+
+    buildFeatures {
+        viewBinding true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_21
+        freeCompilerArgs.add("-jvm-default=enable")
+    }
+}
+
+dependencies {
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    implementation "androidx.core:core-ktx:$core_version"
+    implementation "androidx.appcompat:appcompat:1.8.0"
+    implementation "androidx.activity:activity-ktx:1.13.0"
+
+    def lifecycle_version = "2.11.1"
+    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:$lifecycle_version"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:$lifecycle_version"
+
+    // MediaSession + Notification MediaStyle
+    implementation "androidx.media:media:1.8.0"
+
+    // Vendored Media3 + FFmpeg (ALAC & FLAC)
+    implementation "androidx.media3:media3-exoplayer:1.11.1"
+    implementation "androidx.media3:media3-decoder-ffmpeg:1.11.0"
+
+    // Material 3 Expressive
+    implementation "com.google.android.material:material:1.14.0"
+
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:$desugaring_version"
+}
