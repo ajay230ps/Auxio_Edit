@@ -11,6 +11,9 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -91,6 +94,7 @@ class PopupActivity : AppCompatActivity() {
         setupTheme()
         binding = ActivityPopupBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        sizeCard()
 
         // Opened from the notification (no file) but nothing is playing any more: just close.
         val openedWithFile = intent?.data != null
@@ -180,6 +184,27 @@ class PopupActivity : AppCompatActivity() {
         handler.removeCallbacks(ticker)
         viewModel.removeListener(playerListener)
         super.onDestroy()
+    }
+
+    /**
+     * Phones: full width. Tablets (smallest width >= 600dp): full width in portrait, centered at
+     * [TABLET_LANDSCAPE_WIDTH_FRACTION] of the screen width in landscape. The activity is
+     * recreated on rotation, so this runs again for the new orientation.
+     */
+    private fun sizeCard() {
+        val config = resources.configuration
+        val tablet = config.smallestScreenWidthDp >= 600
+        val landscape = config.screenWidthDp > config.screenHeightDp
+        val params = binding.popupCard.layoutParams as FrameLayout.LayoutParams
+        params.width =
+            if (tablet && landscape) {
+                (config.screenWidthDp * TABLET_LANDSCAPE_WIDTH_FRACTION * resources.displayMetrics.density)
+                    .toInt()
+            } else {
+                ViewGroup.LayoutParams.MATCH_PARENT
+            }
+        params.gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        binding.popupCard.layoutParams = params
     }
 
     /** Toggle on: keep audio alive via the foreground service. Toggle off: stop that service. */
@@ -300,5 +325,8 @@ class PopupActivity : AppCompatActivity() {
 
     private companion object {
         const val KEY_KEEP_PLAYING = "popup.keep_playing"
+
+        /** Share of the screen width the card takes on a tablet in landscape. */
+        const val TABLET_LANDSCAPE_WIDTH_FRACTION = 0.5f
     }
 }
