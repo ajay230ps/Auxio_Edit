@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Auxio Popup Player</string>
+    <string name="popup_keep_playing" translatable="false">Keep playing in background</string>
+    <string name="popup_unknown_file" translatable="false">Unknown file</string>
+    <string name="desc_play_pause" translatable="false">Play or pause</string>
+</resources>

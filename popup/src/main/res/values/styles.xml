@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.AuxioPopup" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/popup_primary</item>
+        <item name="colorOnPrimary">@color/popup_onPrimary</item>
+        <item name="colorPrimaryContainer">@color/popup_primaryContainer</item>
+        <item name="colorOnPrimaryContainer">@color/popup_onPrimaryContainer</item>
+        <item name="colorSecondary">@color/popup_secondary</item>
+        <item name="colorOnSecondary">@color/popup_onSecondary</item>
+        <item name="colorSecondaryContainer">@color/popup_secondaryContainer</item>
+        <item name="colorOnSecondaryContainer">@color/popup_onSecondaryContainer</item>
+        <item name="colorSurface">@color/popup_surface</item>
+        <item name="colorOnSurface">@color/popup_onSurface</item>
+        <item name="colorSurfaceVariant">@color/popup_surfaceVariant</item>
+        <item name="colorOnSurfaceVariant">@color/popup_onSurfaceVariant</item>
+        <item name="colorOutline">@color/popup_outline</item>
+        <item name="colorOutlineVariant">@color/popup_outlineVariant</item>
+        <item name="colorSurfaceContainerLowest">@color/popup_surfaceContainerLowest</item>
+        <item name="colorSurfaceContainerLow">@color/popup_surfaceContainerLow</item>
+        <item name="colorSurfaceContainer">@color/popup_surfaceContainer</item>
+        <item name="colorSurfaceContainerHigh">@color/popup_surfaceContainerHigh</item>
+        <item name="colorSurfaceContainerHighest">@color/popup_surfaceContainerHighest</item>
+
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+
+    <style name="ShapeAppearanceOverlay.Auxio.PopupCover" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">4dp</item>
+    </style>
+
+    <style name="Widget.Auxio.TextView.Primary.Compact" parent="Widget.AppCompat.TextView">
+        <item name="android:textAlignment">viewStart</item>
+        <item name="emojiCompatEnabled">false</item>
+        <item name="android:ellipsize">marquee</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:marqueeRepeatLimit">marquee_forever</item>
+        <item name="android:textColor">?android:attr/textColorPrimary</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelLargeEmphasized</item>
+    </style>
+
+    <style name="Widget.Auxio.TextView.Secondary.Compact" parent="Widget.AppCompat.TextView">
+        <item name="android:textAlignment">viewStart</item>
+        <item name="emojiCompatEnabled">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">?android:attr/textColorSecondary</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
+    </style>
+
+    <style name="ThemeOverlay.Auxio.Button.PrimaryTonal" parent="">
+        <item name="colorContainer">?attr/colorPrimaryContainer</item>
+        <item name="colorContainerChecked">?attr/colorPrimary</item>
+        <item name="colorContainerUnchecked">?attr/colorPrimaryContainer</item>
+        <item name="colorOnContainer">?attr/colorOnPrimaryContainer</item>
+        <item name="colorOnContainerChecked">?attr/colorOnPrimary</item>
+        <item name="colorOnContainerUnchecked">?attr/colorOnPrimaryContainer</item>
+    </style>
+
+    <style name="Widget.Auxio.Button.Playback.PlayPause" parent="Widget.Material3Expressive.Button.IconButton.Tonal">
+        <item name="android:checkable">true</item>
+        <item name="materialThemeOverlay">@style/ThemeOverlay.Auxio.Button.PrimaryTonal</item>
+    </style>
+</resources>
