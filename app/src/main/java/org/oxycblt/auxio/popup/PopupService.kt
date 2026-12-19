@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.IBinder
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
@@ -36,8 +35,8 @@ class PopupService : Service() {
     @Inject lateinit var holder: PopupPlayerHolder
 
     private var session: MediaSessionCompat? = null
-    private var lastArt: ByteArray? = null
     private var lastCover: Bitmap? = null
+    private val coverListener: () -> Unit = { refresh() }
 
     private val listener =
         object : Player.Listener {
@@ -103,6 +102,7 @@ class PopupService : Service() {
                 isActive = true
             }
         holder.player.addListener(listener)
+        holder.addCoverListener(coverListener)
         promote()
     }
 
@@ -127,6 +127,7 @@ class PopupService : Service() {
 
     override fun onDestroy() {
         holder.removeListener(listener)
+        holder.removeCoverListener(coverListener)
         session?.isActive = false
         session?.release()
         session = null
@@ -158,11 +159,7 @@ class PopupService : Service() {
         val metadata = player.mediaMetadata
         val duration = player.duration.takeIf { it != C.TIME_UNSET && it >= 0 } ?: -1L
 
-        val art = metadata.artworkData
-        if (art !== lastArt) {
-            lastArt = art
-            lastCover = art?.let { decodeCover(it) }
-        }
+        lastCover = holder.currentCover()
 
         session.setMetadata(
             MediaMetadataCompat.Builder()
@@ -203,25 +200,6 @@ class PopupService : Service() {
 
     private fun titleOf(metadata: MediaMetadata): String =
         metadata.title?.toString()?.takeIf { it.isNotBlank() } ?: holder.fileName
-
-    /** Embedded art, downsampled to roughly 512px. */
-    private fun decodeCover(data: ByteArray): Bitmap? =
-        runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-                var sample = 1
-                while (bounds.outWidth / (sample * 2) >= 512 &&
-                    bounds.outHeight / (sample * 2) >= 512) {
-                    sample *= 2
-                }
-                BitmapFactory.decodeByteArray(
-                    data,
-                    0,
-                    data.size,
-                    BitmapFactory.Options().apply { inSampleSize = sample },
-                )
-            }
-            .getOrNull()
 
     /** Tapping the notification (or the media card) reopens the popup for the current audio. */
     private fun openPopupIntent(): PendingIntent =

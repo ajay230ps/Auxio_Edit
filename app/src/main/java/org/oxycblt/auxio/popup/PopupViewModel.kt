@@ -1,5 +1,6 @@
 package org.oxycblt.auxio.popup
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.media3.common.Player
@@ -24,6 +25,15 @@ class PopupViewModel @Inject constructor(private val holder: PopupPlayerHolder) 
 
     val fileName: String
         get() = holder.fileName
+
+    val coverStatus: String
+        get() = holder.coverStatus
+
+    fun cover(): Bitmap? = holder.currentCover()
+
+    fun addCoverListener(listener: () -> Unit) = holder.addCoverListener(listener)
+
+    fun removeCoverListener(listener: () -> Unit) = holder.removeCoverListener(listener)
 
     fun open(uri: Uri, name: String) = holder.open(uri, name)
 

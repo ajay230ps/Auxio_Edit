@@ -1,7 +1,12 @@
 package org.oxycblt.auxio.popup
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -18,6 +23,8 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.extractor.ExtractorsFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.CopyOnWriteArraySet
+import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Singleton
 import org.oxycblt.auxio.playback.replaygain.DenormalizedMediaCodecAudioRenderer
@@ -41,6 +48,106 @@ constructor(
     private var currentUri: Uri? = null
     private var uiCount = 0
 
+    // --- Cover art -------------------------------------------------------------------------
+    // Primary source: Android's MediaMetadataRetriever (reads embedded pictures independently of
+    // ExoPlayer). Fallback: the artwork bytes ExoPlayer itself exposes.
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val coverExecutor = Executors.newSingleThreadExecutor()
+    private val coverListeners = CopyOnWriteArraySet<() -> Unit>()
+    private var coverToken = 0
+    private var retrieverCover: Bitmap? = null
+    private var retrieverStatus = "pending"
+    private var exoArt: ByteArray? = null
+    private var exoCover: Bitmap? = null
+    private var exoStatus = "none"
+
+    /** TEMPORARY diagnostics: where cover art came from, or why it is missing. */
+    val coverStatus: String
+        get() = "retriever: $retrieverStatus, exo: $exoStatus"
+
+    fun addCoverListener(listener: () -> Unit) {
+        coverListeners.add(listener)
+    }
+
+    fun removeCoverListener(listener: () -> Unit) {
+        coverListeners.remove(listener)
+    }
+
+    /** The cover for the current file, or null if none could be read. */
+    fun currentCover(): Bitmap? {
+        retrieverCover?.let {
+            return it
+        }
+        val art = exo?.mediaMetadata?.artworkData
+        if (art == null) {
+            exoArt = null
+            exoCover = null
+            exoStatus = "none"
+            return null
+        }
+        if (art !== exoArt) {
+            exoArt = art
+            exoCover = decodeCover(art)
+            exoStatus =
+                if (exoCover != null) "ok ${art.size / 1024}KB"
+                else "decode failed ${art.size / 1024}KB"
+        }
+        return exoCover
+    }
+
+    private fun loadCoverAsync(uri: Uri) {
+        val token = ++coverToken
+        retrieverCover = null
+        retrieverStatus = "pending"
+        coverExecutor.execute {
+            var bitmap: Bitmap? = null
+            var status = "unknown"
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(context, uri)
+                val bytes = retriever.embeddedPicture
+                if (bytes == null) {
+                    status = "no picture"
+                } else {
+                    bitmap = decodeCover(bytes)
+                    status =
+                        if (bitmap != null) "ok ${bytes.size / 1024}KB"
+                        else "decode failed ${bytes.size / 1024}KB"
+                }
+            } catch (e: Exception) {
+                status = "error ${e.javaClass.simpleName}"
+            } finally {
+                runCatching { retriever.release() }
+            }
+            mainHandler.post {
+                if (token == coverToken) {
+                    retrieverCover = bitmap
+                    retrieverStatus = status
+                    coverListeners.forEach { it() }
+                }
+            }
+        }
+    }
+
+    /** Decode embedded art, downsampled to roughly 512px so huge covers stay cheap. */
+    private fun decodeCover(data: ByteArray): Bitmap? =
+        runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+                var sample = 1
+                while (bounds.outWidth / (sample * 2) >= 512 &&
+                    bounds.outHeight / (sample * 2) >= 512) {
+                    sample *= 2
+                }
+                BitmapFactory.decodeByteArray(
+                    data,
+                    0,
+                    data.size,
+                    BitmapFactory.Options().apply { inSampleSize = sample },
+                )
+            }
+            .getOrNull()
+
     /** Name shown when the file has no title tag. */
     var fileName: String = ""
         private set
@@ -59,6 +166,7 @@ constructor(
         fileName = name
         if (uri == currentUri && exo != null) return
         currentUri = uri
+        loadCoverAsync(uri)
         // Pause Auxio's own player so the two never play over each other.
         playbackManager.playing(false)
         val p = player
@@ -101,6 +209,10 @@ constructor(
             exo?.release()
             exo = null
             currentUri = null
+            coverToken++
+            retrieverCover = null
+            exoArt = null
+            exoCover = null
         }
     }
 

@@ -3,8 +3,6 @@ package org.oxycblt.auxio.popup
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -60,6 +58,15 @@ class PopupActivity : AppCompatActivity() {
                 handler.postDelayed(this, 250)
             }
         }
+
+    private val coverListener: () -> Unit = {
+        updateMetadata()
+        // TEMPORARY diagnostics: say why there is no cover, to track down missing art.
+        if (viewModel.cover() == null) {
+            Toast.makeText(this, "Cover debug - ${viewModel.coverStatus}", Toast.LENGTH_LONG)
+                .show()
+        }
+    }
 
     private val playerListener =
         object : Player.Listener {
@@ -144,6 +151,7 @@ class PopupActivity : AppCompatActivity() {
         binding.popupFilename.isSelected = true
         binding.popupSubtitle.isSelected = true
         viewModel.player.addListener(playerListener)
+        viewModel.addCoverListener(coverListener)
         handler.post(ticker)
 
         handleIntent(intent)
@@ -183,6 +191,7 @@ class PopupActivity : AppCompatActivity() {
         // Detach before super.onDestroy(), which may clear the ViewModel and release the player.
         handler.removeCallbacks(ticker)
         viewModel.removeListener(playerListener)
+        viewModel.removeCoverListener(coverListener)
         super.onDestroy()
     }
 
@@ -250,30 +259,10 @@ class PopupActivity : AppCompatActivity() {
         binding.popupSubtitle.isVisible = subtitle.isNotEmpty()
 
         // Embedded cover art, if the file has any.
-        val art = metadata.artworkData
-        val cover = art?.let { decodeCover(it) }
+        val cover = viewModel.cover()
         binding.popupCover.setImageBitmap(cover)
         binding.popupCover.isVisible = cover != null
     }
-
-    /** Decode embedded art downsampled to roughly 256px so huge covers don't cost much memory. */
-    private fun decodeCover(data: ByteArray): Bitmap? =
-        runCatching {
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-                var sample = 1
-                while (bounds.outWidth / (sample * 2) >= 256 &&
-                    bounds.outHeight / (sample * 2) >= 256) {
-                    sample *= 2
-                }
-                BitmapFactory.decodeByteArray(
-                    data,
-                    0,
-                    data.size,
-                    BitmapFactory.Options().apply { inSampleSize = sample },
-                )
-            }
-            .getOrNull()
 
     private fun updatePlayButton() {
         val player = viewModel.player
