@@ -56,14 +56,8 @@ constructor(
     private val coverListeners = CopyOnWriteArraySet<() -> Unit>()
     private var coverToken = 0
     private var retrieverCover: Bitmap? = null
-    private var retrieverStatus = "pending"
     private var exoArt: ByteArray? = null
     private var exoCover: Bitmap? = null
-    private var exoStatus = "none"
-
-    /** TEMPORARY diagnostics: where cover art came from, or why it is missing. */
-    val coverStatus: String
-        get() = "retriever: $retrieverStatus, exo: $exoStatus"
 
     fun addCoverListener(listener: () -> Unit) {
         coverListeners.add(listener)
@@ -82,15 +76,11 @@ constructor(
         if (art == null) {
             exoArt = null
             exoCover = null
-            exoStatus = "none"
             return null
         }
         if (art !== exoArt) {
             exoArt = art
             exoCover = decodeCover(art)
-            exoStatus =
-                if (exoCover != null) "ok ${art.size / 1024}KB"
-                else "decode failed ${art.size / 1024}KB"
         }
         return exoCover
     }
@@ -98,31 +88,20 @@ constructor(
     private fun loadCoverAsync(uri: Uri) {
         val token = ++coverToken
         retrieverCover = null
-        retrieverStatus = "pending"
         coverExecutor.execute {
-            var bitmap: Bitmap? = null
-            var status = "unknown"
             val retriever = MediaMetadataRetriever()
-            try {
-                retriever.setDataSource(context, uri)
-                val bytes = retriever.embeddedPicture
-                if (bytes == null) {
-                    status = "no picture"
-                } else {
-                    bitmap = decodeCover(bytes)
-                    status =
-                        if (bitmap != null) "ok ${bytes.size / 1024}KB"
-                        else "decode failed ${bytes.size / 1024}KB"
+            val bitmap =
+                try {
+                    retriever.setDataSource(context, uri)
+                    retriever.embeddedPicture?.let { decodeCover(it) }
+                } catch (e: Exception) {
+                    null
+                } finally {
+                    runCatching { retriever.release() }
                 }
-            } catch (e: Exception) {
-                status = "error ${e.javaClass.simpleName}"
-            } finally {
-                runCatching { retriever.release() }
-            }
             mainHandler.post {
                 if (token == coverToken) {
                     retrieverCover = bitmap
-                    retrieverStatus = status
                     coverListeners.forEach { it() }
                 }
             }

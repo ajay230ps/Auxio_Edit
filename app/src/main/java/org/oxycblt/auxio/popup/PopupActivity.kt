@@ -34,7 +34,7 @@ import org.oxycblt.auxio.util.isNight
 /**
  * Translucent popup shown when an audio file is opened from another app.
  *
- * STEP 4: plays the opened file with the shared player in [PopupPlayerHolder], shows title/artist/
+ * Plays the opened file with the shared player in [PopupPlayerHolder], shows title/artist/
  * album from the file's tags (falls back to the filename). With the headphones toggle on, a
  * foreground [PopupService] keeps the audio alive after this popup closes.
  */
@@ -59,14 +59,7 @@ class PopupActivity : AppCompatActivity() {
             }
         }
 
-    private val coverListener: () -> Unit = {
-        updateMetadata()
-        // TEMPORARY diagnostics: say why there is no cover, to track down missing art.
-        if (viewModel.cover() == null) {
-            Toast.makeText(this, "Cover debug - ${viewModel.coverStatus}", Toast.LENGTH_LONG)
-                .show()
-        }
-    }
+    private val coverListener: () -> Unit = { updateMetadata() }
 
     private val playerListener =
         object : Player.Listener {
