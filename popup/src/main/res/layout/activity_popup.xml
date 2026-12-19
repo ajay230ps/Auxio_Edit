@@ -104,7 +104,8 @@
                 android:id="@+id/popup_seek"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="-16dp"
+                android:layout_marginStart="-8dp"
+                android:layout_marginEnd="-4dp"
                 android:value="0"
                 android:valueFrom="0"
                 android:valueTo="1"
@@ -114,6 +115,7 @@
                 app:thumbWidth="3dp"
                 app:trackHeight="3dp"
                 app:trackStopIndicatorSize="0dp" />
+
 
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
