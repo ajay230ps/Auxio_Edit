@@ -38,8 +38,8 @@
 
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/popup_cover"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
                     android:layout_marginEnd="@dimen/spacing_small"
                     android:importantForAccessibility="no"
                     android:scaleType="centerCrop"
