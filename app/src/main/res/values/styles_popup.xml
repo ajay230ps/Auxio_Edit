@@ -19,6 +19,6 @@
     <!-- Rounded corners for the popup's cover art. -->
     <style name="ShapeAppearanceOverlay.Auxio.PopupCover" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
+        <item name="cornerSize">4dp</item>
     </style>
 </resources>
